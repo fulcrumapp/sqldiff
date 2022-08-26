@@ -11,7 +11,8 @@ const TYPES = {
   array: 'TEXT',
   json: 'TEXT',
   boolean: 'INTEGER',
-  timestamp: 'REAL'
+  timestamp: 'REAL',
+  jsonb: 'TEXT'
 };
 
 export default class SQLite extends SchemaGenerator {

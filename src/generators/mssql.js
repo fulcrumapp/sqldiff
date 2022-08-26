@@ -13,7 +13,8 @@ const TYPES = {
   json: 'varchar(max)',
   array: 'varchar(max)',
   boolean: 'bit',
-  fts: 'varchar(max)'
+  fts: 'varchar(max)',
+  jsonb: 'varchar(max)'
 };
 
 export default class MSSQL extends SchemaGenerator {

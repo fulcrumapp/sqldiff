@@ -33,7 +33,8 @@ const TYPES = {
   json: 'text',
   array: 'text[]',
   boolean: 'boolean',
-  fts: 'tsvector'
+  fts: 'tsvector',
+  jsonb: 'jsonb'
 };
 
 export default class Postgres extends SchemaGenerator {

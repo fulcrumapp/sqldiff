@@ -46,7 +46,8 @@ var TYPES = {
   json: 'text',
   array: 'text[]',
   "boolean": 'boolean',
-  fts: 'tsvector'
+  fts: 'tsvector',
+  jsonb: 'jsonb'
 };
 
 var Postgres = /*#__PURE__*/function (_SchemaGenerator) {
