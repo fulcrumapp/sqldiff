@@ -356,7 +356,8 @@ var SchemaGenerator = /*#__PURE__*/function () {
             newTable: change.newTable,
             columns: index.columns,
             method: index.method,
-            unique: !!index.unique
+            unique: !!index.unique,
+            predicate: index.predicate
           }));
         }
       }

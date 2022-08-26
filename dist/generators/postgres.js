@@ -111,7 +111,7 @@ var Postgres = /*#__PURE__*/function (_SchemaGenerator) {
     var columns = change.columns.join(', ');
     var unique = change.unique ? 'UNIQUE ' : '';
     var withClause = method === 'gin' ? ' WITH (fastupdate = off)' : '';
-    var whereClause = change.predicate ? ' WHERE ${change.predicate}' : '';
+    var whereClause = change.predicate ? (0, _util.format)(' WHERE %s', change.predicate) : '';
     return (0, _util.format)('CREATE %sINDEX %s ON %s USING %s (%s)%s%s;', unique, indexName, tableName, method, columns, withClause, whereClause);
   };
 
