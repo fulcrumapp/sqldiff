@@ -148,8 +148,7 @@ var SchemaDiff = /*#__PURE__*/function () {
             // The column still exists, but something could've changed about it.
             // If the index changed or anything about the column changed, action needs
             // to be taken.
-            if (oldIndex !== newIndex || !newColumn.isEqualTo(oldColumn)) {
-              // column reordering requires rebuilding the entire table, 1 per table
+            if (!newColumn.isEqualTo(oldColumn)) {
               if (!(0, _lodash.includes)(recreatedTableIdentifiers, pair.newTable.id)) {
                 this.addChange('recreate-table', {
                   oldTable: pair.oldTable,
