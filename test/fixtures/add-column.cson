@@ -26,6 +26,7 @@ new: [
     [ 'id', 'pk' ]
     [ 'name', 'string' ]
     [ 'desc', 'string' ]
+    [ 'height', 'integer' ]
     [ 'age', 'integer' ]
   ] ]
 ]
@@ -50,6 +51,7 @@ diff: [
 
 postgres: '''
 ALTER TABLE organization_1.users ADD COLUMN desc text;
+ALTER TABLE organization_1.users ADD COLUMN height bigint;
 ALTER TABLE organization_1.users ADD COLUMN age bigint;
 DROP VIEW IF EXISTS organization_1.users_view CASCADE;
 CREATE OR REPLACE VIEW organization_1.users_view AS
@@ -62,6 +64,7 @@ FROM organization_1.users;
 
 sqlite: '''
 ALTER TABLE `account_1_users` ADD COLUMN `desc` TEXT;
+ALTER TABLE `account_1_users` ADD COLUMN `height` INTEGER;
 ALTER TABLE `account_1_users` ADD COLUMN `age` INTEGER;
 DROP VIEW IF EXISTS `account_1_users_view`;
 CREATE VIEW IF NOT EXISTS `account_1_users_view` AS
@@ -74,6 +77,7 @@ FROM `account_1_users`;
 
 mssql: '''
 ALTER TABLE [account_1_users] ADD [desc] varchar(max);
+ALTER TABLE [account_1_users] ADD [height] bigint;
 ALTER TABLE [account_1_users] ADD [age] bigint;
 IF OBJECT_ID('[account_1_users_view]', 'V') IS NOT NULL DROP VIEW [account_1_users_view];
 CREATE VIEW [account_1_users_view] AS
