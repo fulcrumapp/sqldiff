@@ -27,7 +27,8 @@ var TYPES = {
   json: 'varchar(max)',
   array: 'varchar(max)',
   "boolean": 'bit',
-  fts: 'varchar(max)'
+  fts: 'varchar(max)',
+  jsonb: 'varchar(max)'
 };
 
 var MSSQL = /*#__PURE__*/function (_SchemaGenerator) {

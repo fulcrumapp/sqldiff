@@ -33,7 +33,8 @@ const TYPES = {
   json: 'text',
   array: 'text[]',
   boolean: 'boolean',
-  fts: 'tsvector'
+  fts: 'tsvector',
+  jsonb: 'jsonb'
 };
 
 export default class Postgres extends SchemaGenerator {
@@ -96,9 +97,10 @@ export default class Postgres extends SchemaGenerator {
     const columns = change.columns.join(', ');
     const unique = change.unique ? 'UNIQUE ' : '';
     const withClause = method === 'gin' ? ' WITH (fastupdate = off)' : '';
+    const whereClause = change.predicate ? fmt(' WHERE %s', change.predicate) : '';
 
-    return fmt('CREATE %sINDEX %s ON %s USING %s (%s)%s;',
-      unique, indexName, tableName, method, columns, withClause);
+    return fmt('CREATE %sINDEX %s ON %s USING %s (%s)%s%s;',
+      unique, indexName, tableName, method, columns, withClause, whereClause);
   }
 
   dropView(change) {

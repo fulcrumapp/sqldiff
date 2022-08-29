@@ -25,7 +25,8 @@ var TYPES = {
   array: 'TEXT',
   json: 'TEXT',
   "boolean": 'INTEGER',
-  timestamp: 'REAL'
+  timestamp: 'REAL',
+  jsonb: 'TEXT'
 };
 
 var SQLite = /*#__PURE__*/function (_SchemaGenerator) {

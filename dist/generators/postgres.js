@@ -46,7 +46,8 @@ var TYPES = {
   json: 'text',
   array: 'text[]',
   "boolean": 'boolean',
-  fts: 'tsvector'
+  fts: 'tsvector',
+  jsonb: 'jsonb'
 };
 
 var Postgres = /*#__PURE__*/function (_SchemaGenerator) {
@@ -111,7 +112,8 @@ var Postgres = /*#__PURE__*/function (_SchemaGenerator) {
     var columns = change.columns.join(', ');
     var unique = change.unique ? 'UNIQUE ' : '';
     var withClause = method === 'gin' ? ' WITH (fastupdate = off)' : '';
-    return (0, _util.format)('CREATE %sINDEX %s ON %s USING %s (%s)%s;', unique, indexName, tableName, method, columns, withClause);
+    var whereClause = change.predicate ? (0, _util.format)(' WHERE %s', change.predicate) : '';
+    return (0, _util.format)('CREATE %sINDEX %s ON %s USING %s (%s)%s%s;', unique, indexName, tableName, method, columns, withClause, whereClause);
   };
 
   _proto.dropView = function dropView(change) {

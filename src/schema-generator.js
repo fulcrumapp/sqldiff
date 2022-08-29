@@ -323,7 +323,8 @@ export default class SchemaGenerator {
           changes.push(new SchemaChange('create-index', {newTable: change.newTable,
             columns: index.columns,
             method: index.method,
-            unique: !!index.unique}));
+            unique: !!index.unique,
+            predicate: index.predicate}));
         }
       }
     }
