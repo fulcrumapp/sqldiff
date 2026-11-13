@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
-    branches: [master]
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
     types: [checks_requested]
@@ -35,3 +35,12 @@ jobs:
       - uses: fulcrumapp/gh-workflows/.github/actions/npm-validation-gate@main
         with:
           result: ${{ needs.validation.result }}
+
+  tag:
+    name: Create npm release tag
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: fulcrumapp/gh-workflows/.github/workflows/npm-tag.yml@main
+    secrets:
+      FULCRUM_CI_APP_ID: ${{ secrets.FULCRUM_CI_APP_ID }}
+      FULCRUM_CI_APP_PRIVATE_KEY: ${{ secrets.FULCRUM_CI_APP_PRIVATE_KEY }}
