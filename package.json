@@ -1,14 +1,20 @@
 {
-  "name": "sqldiff",
+  "name": "@fulcrumapp/sqldiff",
   "version": "0.3.0",
   "description": "Generate SQL table schema diffs",
   "main": "dist/index.js",
+  "packageManager": "yarn@1.22.22",
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com/"
+  },
   "repository": {
     "type": "git",
     "url": "git://github.com/fulcrumapp/sqldiff.git"
   },
   "scripts": {
     "test": "mocha ./test/setup.js test/test.js",
+    "ci:test": "yarn install --frozen-lockfile --production=false --ignore-scripts --non-interactive && yarn test",
+    "ci:lint": "yarn install --frozen-lockfile --production=false --ignore-scripts --non-interactive && yarn lint",
     "prepublish": "npm run lint && npm run clean && npm run build",
     "lint": "eslint src",
     "build": "babel src --out-dir dist --source-maps",

@@ -1,17 +1,22 @@
-# sqldiff [![Build Status](https://travis-ci.org/fulcrumapp/sqldiff.svg?branch=master)](https://travis-ci.org/fulcrumapp/sqldiff)
+# sqldiff
 
 Diff SQL table definitions to produce statements to patch them. This module does not execute any SQL.
 
 ## Installation
 
+The GitHub Packages name is `@fulcrumapp/sqldiff` (previously `sqldiff`).
+Once the package is published, configure authentication for GitHub Packages and
+install it with:
+
 ```sh
-npm install sqldiff
+npm config set @fulcrumapp:registry https://npm.pkg.github.com
+npm install @fulcrumapp/sqldiff
 ```
 
 ## Example
 
 ```js
-import { Table, SchemaDiffer, Postgres, SQLite } from 'sqldiff';
+import { Table, SchemaDiffer, Postgres, SQLite } from '@fulcrumapp/sqldiff';
 
 // boilerplate to build up old/new table definitions
 const oldTable = new Table('users');
@@ -46,3 +51,16 @@ console.log(sqlite.generate());
 // ALTER TABLE `users` ADD COLUMN `age` INTEGER;
 // ALTER TABLE `users` ADD COLUMN `height` REAL;
 ```
+
+## CI and releases
+
+Non-draft pull requests, merge queue entries and pushes to `main` run the
+shared npm validation workflow, including tests, lint, build and the
+release-managed version check. `build-and-test` reports the combined result.
+
+After successful validation on `main`, the shared tagging workflow creates a
+release tag. The shared publishing workflow publishes tagged releases to
+GitHub Packages only; no npmjs.org publishing is configured.
+
+The existing unprefixed `0.3.0` tag is ignored by the shared version calculator,
+which may classify the full history on the first release.

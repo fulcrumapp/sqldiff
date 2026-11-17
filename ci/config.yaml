@@ -1,0 +1,11 @@
+outputType: npm
+
+unittest:
+  image: 280296955917.dkr.ecr.us-east-2.amazonaws.com/dockerhub/library/node:22
+  command: "yarn ci:test"
+
+lint:
+  image: 280296955917.dkr.ecr.us-east-2.amazonaws.com/dockerhub/library/node:22
+  command: "yarn ci:lint"
+
+run_sonar_scanner: false

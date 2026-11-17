@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  merge_group:
+    types: [checks_requested]
+
+permissions:
+  contents: read
+  packages: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.repository }}-npm-ci-caller-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name == 'push' && github.run_id || github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  validation:
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    uses: fulcrumapp/gh-workflows/.github/workflows/npm-validation.yml@main
+    with:
+      full-package-validation: true
+
+  build-and-test:
+    if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
+    needs: validation
+    runs-on: flcrm-gh-small
+    permissions: {}
+    steps:
+      - uses: fulcrumapp/gh-workflows/.github/actions/npm-validation-gate@main
+        with:
+          result: ${{ needs.validation.result }}
+
+  tag:
+    name: Create npm release tag
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: fulcrumapp/gh-workflows/.github/workflows/npm-tag.yml@main
+    secrets:
+      FULCRUM_CI_APP_ID: ${{ secrets.FULCRUM_CI_APP_ID }}
+      FULCRUM_CI_APP_PRIVATE_KEY: ${{ secrets.FULCRUM_CI_APP_PRIVATE_KEY }}
