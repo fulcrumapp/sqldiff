@@ -21,7 +21,7 @@
     "clean": "rm -rf dist"
   },
   "author": "Zac McCormick <zac.mccormick@gmail.com> (http://github.com/zhm)",
-  "license": "UNLICENSED",
+  "license": "Apache-2.0",
   "dependencies": {
     "lodash": "^4.17.21"
   },
