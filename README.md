@@ -54,13 +54,17 @@ console.log(sqlite.generate());
 
 ## CI and releases
 
-Non-draft pull requests, merge queue entries and pushes to `main` run the
-shared npm validation workflow, including tests, lint, build and the
-release-managed version check. `build-and-test` reports the combined result.
+Non-draft pull requests, merge queue entries and pushes to `main` run local CI
+on GitHub-hosted runners, including tests, lint, build and the release-managed
+version check. `build-and-test` reports the combined result.
 
-After successful validation on `main`, the shared tagging workflow creates a
-release tag. The shared publishing workflow publishes tagged releases to
-GitHub Packages only; no npmjs.org publishing is configured.
+After successful validation on `main`, the local tagging job creates a release
+version commit and tag. It requires the public-repository GitHub App secrets
+`FULCRUM_CI_APP_ID_PUBLIC` and `FULCRUM_CI_APP_PRIVATE_KEY_PUBLIC`, with
+contents write access. The publishing workflow publishes stable tagged releases
+to GitHub Packages only; no npmjs.org publishing is configured.
 
-The existing unprefixed `0.3.0` tag is ignored by the shared version calculator,
+The release actions and their tests were copied from the public
+[`fulcrumapp/mixmatch`](https://github.com/fulcrumapp/mixmatch) repository.
+The existing unprefixed `0.3.0` tag is ignored by the version calculator,
 which may classify the full history on the first release.
