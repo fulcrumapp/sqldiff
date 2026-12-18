@@ -72,7 +72,7 @@ function publishPackage(packageJson, npm, tarball, verifyTag, integrity = () =>
     if (stored.status !== 0 || storedIntegrity !== integrity()) {
       throw new Error("Existing package registry integrity does not match the release tarball");
     }
-    verifyTag();
+    verifyTag(false);
     return "already published";
   }
   const stdoutResponse = npmErrorResponse(result.stdout);
@@ -88,7 +88,7 @@ function publishPackage(packageJson, npm, tarball, verifyTag, integrity = () =>
   if (result.status !== 1 || response?.error?.code !== "E404") {
     throw new Error(`Package registry query failed: ${response?.error?.code || result.status}`);
   }
-  verifyTag();
+  verifyTag(true);
   const publish = npm("publish", tarball, "--ignore-scripts", `--registry=${registry}`, `--@fulcrumapp:registry=${registry}`);
   if (publish.status !== 0) throw new Error(`npm publish failed (exit ${publish.status}): ${publish.stderr || ""}`);
   return "published";
@@ -122,7 +122,7 @@ if (require.main === module) {
         return result;
       };
       console.log(`${packageJson.name}@${packageJson.version}: ${publishPackage(
-        packageJson, npm, process.argv[3], () => verifyOriginTag(process.env.GITHUB_REF, tagSha)
+        packageJson, npm, process.argv[3], (rejectNewer) => verifyOriginTag(process.env.GITHUB_REF, tagSha, rejectNewer)
       )}`);
     } else {
       throw new Error("Expected verify or publish <tarball>");

@@ -62,7 +62,9 @@ After successful validation on `main`, the local tagging job creates a release
 version commit and tag. It requires the public-repository GitHub App secrets
 `FULCRUM_CI_APP_ID_PUBLIC` and `FULCRUM_CI_APP_PRIVATE_KEY_PUBLIC`, with
 contents write access. The publishing workflow publishes stable tagged releases
-to GitHub Packages only; no npmjs.org publishing is configured.
+to GitHub Packages only; no npmjs.org publishing is configured. An unpublished
+older version is not published after a newer stable tag exists; reruns can still
+verify an already-published version.
 
 The release actions and their tests were copied from the public
 [`fulcrumapp/mixmatch`](https://github.com/fulcrumapp/mixmatch) repository.
