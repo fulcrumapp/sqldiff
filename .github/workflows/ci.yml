@@ -11,36 +11,124 @@ on:
 
 permissions:
   contents: read
-  packages: read
-  actions: read
-  pull-requests: read
 
 concurrency:
   group: ${{ github.repository }}-npm-ci-caller-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name == 'push' && github.run_id || github.event_name }}
   cancel-in-progress: true
 
 jobs:
-  validation:
+  ci:
     if: github.event_name != 'pull_request' || !github.event.pull_request.draft
-    uses: fulcrumapp/gh-workflows/.github/workflows/npm-validation.yml@main
-    with:
-      full-package-validation: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COREPACK_ENABLE_AUTO_PIN: '0'
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.22.0'
+          package-manager-cache: false
+      - name: Enable Yarn classic
+        run: corepack enable && corepack prepare yarn@1.22.22 --activate
+      - name: Protect release-managed version
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node <<'NODE'
+          const { execFileSync } = require('node:child_process');
+          let base = process.env.BASE_SHA || '';
+          if (!/^[0-9a-f]{40,64}$/.test(base) || /^0+$/.test(base)) {
+            console.error('::error::Cannot determine the base commit for the release version check.');
+            process.exit(1);
+          }
+          if (process.env.EVENT_NAME === 'pull_request') {
+            try {
+              base = execFileSync('git', ['merge-base', base, 'HEAD'], { encoding: 'utf8' }).trim();
+            } catch (error) {
+              console.error(`::error::Cannot determine the PR merge base: ${error.message}`);
+              process.exit(1);
+            }
+          }
+          function version(ref) {
+            let manifest;
+            try {
+              manifest = JSON.parse(execFileSync('git', ['show', `${ref}:package.json`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+            } catch (error) {
+              console.error(`::error::Cannot read or parse package.json at ${ref}: ${error.message}`);
+              process.exit(1);
+            }
+            if (!manifest || typeof manifest.version !== 'string' || !manifest.version.trim()) {
+              console.error(`::error::package.json at ${ref} must have a nonempty version string.`);
+              process.exit(1);
+            }
+            return manifest.version;
+          }
+          if (version(base) !== version('HEAD')) {
+            console.error('::error file=package.json::Do not manually change the root package.json version. GitHub Actions manages release versions.');
+            process.exit(1);
+          }
+          NODE
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile --production=false --ignore-scripts --non-interactive
+      - name: Test release workflow contracts
+        run: node --test .github/tests/*.cjs
+      - name: Lint
+        run: yarn lint
+      - name: Build
+        run: yarn build
+      - name: Test
+        run: yarn test
 
   build-and-test:
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-    needs: validation
-    runs-on: flcrm-gh-small
+    needs: ci
+    runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - uses: fulcrumapp/gh-workflows/.github/actions/npm-validation-gate@main
-        with:
-          result: ${{ needs.validation.result }}
+      - name: Require CI to succeed
+        env:
+          CI_RESULT: ${{ needs.ci.result }}
+        run: |
+          if [ "$CI_RESULT" != success ]; then
+            echo "::error::CI did not succeed: $CI_RESULT"
+            exit 1
+          fi
 
   tag:
     name: Create npm release tag
     needs: build-and-test
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    uses: fulcrumapp/gh-workflows/.github/workflows/npm-tag.yml@main
-    secrets:
-      FULCRUM_CI_APP_ID: ${{ secrets.FULCRUM_CI_APP_ID }}
-      FULCRUM_CI_APP_PRIVATE_KEY: ${{ secrets.FULCRUM_CI_APP_PRIVATE_KEY }}
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ${{ github.repository }}-npm-release-tag
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.14.0'
+          package-manager-cache: false
+      - name: Require GitHub CLI
+        run: command -v gh >/dev/null || { echo "::error::GitHub CLI is required"; exit 1; }
+      - name: Create scoped GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ secrets.FULCRUM_CI_APP_ID_PUBLIC }}
+          private-key: ${{ secrets.FULCRUM_CI_APP_PRIVATE_KEY_PUBLIC }}
+          permission-contents: write
+      - name: Commit release version to main and tag it
+        uses: ./.github/actions/npm-create-tag
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          CHECK_NPMJS: 'false'

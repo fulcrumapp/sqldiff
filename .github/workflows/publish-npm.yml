@@ -5,15 +5,64 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
 
 concurrency:
-  group: ${{ github.repository }}-npm-publish-caller-${{ github.ref }}
+  group: ${{ github.repository }}-npm-publish-${{ github.ref }}
   cancel-in-progress: false
   queue: max
 
 jobs:
+  classify-tag:
+    name: Identify stable release tag
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    outputs:
+      is_stable: ${{ steps.classify.outputs.is_stable }}
+    steps:
+      - name: Classify tag
+        id: classify
+        run: |
+          if [[ "$GITHUB_REF" =~ ^refs/tags/v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "is_stable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is_stable=false" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
-    if: (github.event_name == 'create' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')) || github.event_name == 'workflow_dispatch'
-    uses: fulcrumapp/gh-workflows/.github/workflows/npm-publish.yml@main
+    name: Publish to GitHub Packages
+    needs: classify-tag
+    if: needs.classify-tag.outputs.is_stable == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.22.0'
+          package-manager-cache: false
+      - uses: ./.github/actions/npm-publish-github
+        with:
+          token: ${{ github.token }}
+
+  release:
+    name: Create GitHub release notes
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Require GitHub CLI
+        run: command -v gh >/dev/null || { echo "::error::GitHub CLI is required"; exit 1; }
+      - uses: ./.github/actions/npm-create-release
+        env:
+          GH_TOKEN: ${{ github.token }}
